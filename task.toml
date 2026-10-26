@@ -1,0 +1,45 @@
+schema_version = "1.4"
+artifacts = ["/app/netsens/report.py"]
+
+[task]
+name = "afterquery/degenerate-flow-sensitivity"
+version = "1.0.0"
+description = "Repair a min-cost flow sensitivity report so every arc range, one-sided capacity rate, cost range and directional rate describes the whole set of optimal flows and duals, exactly, on degenerate integer networks."
+authors = [{ name = "Yasharth Singh", email = "yasharthsingh1777@gmail.com" }]
+keywords = ["min-cost-flow", "sensitivity-analysis", "degeneracy", "shadow-prices", "parametric-linear-programming", "network-optimization"]
+
+[metadata]
+author_name = "Yasharth Singh"
+author_email = "yasharthsingh1777@gmail.com"
+author_organization = "LifeCare Alliance"
+author_profile = "https://www.linkedin.com/in/singhyasharth"
+conflicts_of_interest = "None"
+domain = "mathematical-sciences"
+field = "operations-research"
+subfield = "Sensitivity analysis of degenerate network linear programs"
+category = "Science"
+subcategory = "Operations Research & Optimization"
+tags = ["min-cost-flow", "one-sided-shadow-prices", "cost-ranging", "optimal-face", "degenerate-lp", "capacity-planning"]
+expert_time_estimate_hours = 7
+difficulty_explanation = "Supply-chain planners and power-grid operators use sensitivity reports to decide where extra capacity is worth buying and how far a cost can drift before a plan changes. With integer data, which is what real networks have, a network almost always has many optimal flows and many optimal dual prices, so the textbook report built from the one optimal solution a solver returns gives wrong capacity values, wrong cost ranges and finite numbers where the true answer is that the change is infeasible. The legacy report does exactly that and is correct on the three non-degenerate public examples. Fixing it means reasoning about the whole set of optimal solutions: flow ranges from what can be re-routed at zero extra cost, one-sided rates from a first-order re-routing problem at the optimum, and cost ranges from the cheapest detours around an arc in the optimal flows that carry the least or the most on it. Re-solving the network for every perturbation gives exact answers but is far too slow at the stated sizes. All 45 hidden networks are synthetic, produced by seeded generators (random degenerate networks, tied-cost logistics networks with a hub, and chains of dense clusters joined by fully used bridge arcs; 4 to 90 nodes and up to 490 arcs), because the task needs exactly known answers."
+solution_explanation = "Solve once with the provided solver to get an optimal flow x and optimal potentials. The optimal flows are the feasible flows that respect the potentials' zero/nonzero reduced costs, so each arc's flow range is its current flow minus or plus a max-flow of re-routing through zero-reduced-cost residual arcs. Every one-sided rate (capacity raise or lower, or any query direction) is the optimal value of a min-cost flow for the change itself at x: arcs strictly inside their bounds may move either way, arcs at a bound only away from it, and capacity changes bind only where the arc is saturated; an infeasible first-order problem means null. For cost ranges, V is concave in the arc's cost with slope flow_min to the right and flow_max to the left; the breakpoints are the cheapest residual path around the arc in an optimal flow carrying flow_min (upper limit) or flow_max (lower limit, negated)."
+verification_explanation = "The separate offline verifier collects only /app/netsens/report.py, runs it next to pristine copies of the provided solver and CLI as an unprivileged user that cannot read the tests, under a 15-second CPU limit per network, and compares every field of every report exactly (integers and nulls, type-strict) with sealed expected reports for 45 networks. Each expected report was produced by the reference and confirmed at authoring time by an independent implementation: small, cluster and small logistics networks by a definitional oracle with its own cycle-cancelling solver (lexicographic re-solves, exact secant halving, exact breakpoint search), larger networks by an exact perturb-and-re-solve baseline. Local runs: reference passes all 45 (at most 4.5 seconds per network); the untouched legacy report, four partial repairs, a correct but slow re-solve approach, and two cheats all score 0. Reward is binary and every case is reported in CTRF."
+relevant_experience = "Linear and network optimization, LP duality and sensitivity analysis under degeneracy, min-cost flow algorithms."
+
+[verifier]
+timeout_sec = 1800.0
+environment_mode = "separate"
+
+[verifier.environment]
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 14400.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 1800.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+gpus = 0
